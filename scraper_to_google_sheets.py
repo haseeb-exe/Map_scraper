@@ -1,4 +1,5 @@
 import asyncio
+import os
 from datetime import datetime
 from urllib.parse import urlparse
 import pandas as pd
@@ -8,10 +9,17 @@ from playwright.async_api import async_playwright
 # -------------------------------------------------------------
 # 1. Google Sheets API Helper
 # -------------------------------------------------------------
-def upload_to_google_sheet(data_list, spreadsheet_id="13TjCrwkQALuG_2tBmMmBuUW_uBhh3vCURqoFZmGm8_Y"):
+def upload_to_google_sheet(data_list, spreadsheet_id=None):
     print("\nConnecting to Google Sheets API...")
     try:
-        client = gspread.service_account(filename="credentials.json")
+        credentials_file = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+        spreadsheet_id = spreadsheet_id or os.environ.get("GOOGLE_SHEETS_SPREADSHEET_ID")
+        if not credentials_file:
+            raise ValueError("Set GOOGLE_APPLICATION_CREDENTIALS to your service-account JSON file.")
+        if not spreadsheet_id:
+            raise ValueError("Set GOOGLE_SHEETS_SPREADSHEET_ID to your spreadsheet ID.")
+
+        client = gspread.service_account(filename=credentials_file)
         spreadsheet = client.open_by_key(spreadsheet_id)
         worksheet = spreadsheet.worksheet("Leads")
         
@@ -225,7 +233,7 @@ async def main():
             
     if all_leads:
         print(f"\nTotal verified website-less leads collected: {len(all_leads)}")
-        upload_to_google_sheet(all_leads, spreadsheet_id="13TjCrwkQALuG_2tBmMmBuUW_uBhh3vCURqoFZmGm8_Y")
+        upload_to_google_sheet(all_leads)
     else:
         print("\nNo qualified leads without websites were found across all queries.")
 
